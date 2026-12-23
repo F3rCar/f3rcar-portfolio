@@ -1,3 +1,4 @@
+import { Analytics } from '@vercel/analytics/react'
 import {useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import '@fontsource-variable/space-grotesk/index.css'
@@ -112,4 +113,4 @@ function App(){
     </dialog>
   </>
 }
-createRoot(document.getElementById('root')!).render(<App/>)
+createRoot(document.getElementById('root')!).render(<><App/><Analytics/></>)
