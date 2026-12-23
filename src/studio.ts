@@ -24,11 +24,11 @@ function environment(renderer: T.WebGLRenderer) {
     light.lookAt(0, 0, 0);
     room.add(light);
   }
-  panel(-4, 3, 2, 12, 0.48, 6);
-  panel(3, 4, -3, 12, 0.75, 5);
+  panel(-4, 3, 2, 12, 0.75, 4.2);
+  panel(3, 4, -3, 12, 1.1, 3.4);
   panel(0, 6, 0, 8, 3, 1.5);
   panel(4, 1, 4, 0.5, 3, 2);
-  panel(5, 2.1, 0, 7, 0.22, 4);
+  panel(5, 2.1, 0, 7, 0.35, 2.6);
   panel(-2, 1.8, -4, 6, 0.16, 5);
   panel(0, 1.4, -5, 10, 0.35, 6);
   panel(-5, 0.5, 1, 6, 0.8, 0.8);
@@ -36,6 +36,27 @@ function environment(renderer: T.WebGLRenderer) {
   const map = generator.fromScene(room, 0.015).texture;
   generator.dispose();
   return map;
+}
+
+// Small repeating weave adds a subtle surface response to the existing carbon parts.
+function carbonWeave() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#777777";
+  ctx.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 8) {
+    for (let x = 0; x < 128; x += 8) {
+      const alternate = (x / 8 + y / 8) % 2 === 0;
+      ctx.fillStyle = alternate ? "#999999" : "#555555";
+      ctx.fillRect(x, y, 4, 4);
+      ctx.fillRect(x + 4, y + 4, 4, 4);
+    }
+  }
+  const texture = new T.CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = T.RepeatWrapping;
+  texture.repeat.set(12, 12);
+  return texture;
 }
 
 function licensePlate() {
@@ -79,6 +100,34 @@ function contactShadow(map: T.Texture, renderer: T.WebGLRenderer) {
   return shadow;
 }
 
+// Soft contact patches anchor the tires while the baked shadow preserves the body silhouette.
+function tireContactShadows() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext("2d")!;
+  const gradient = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+  gradient.addColorStop(0, "rgba(0, 0, 0, 0.55)");
+  gradient.addColorStop(0.48, "rgba(0, 0, 0, 0.27)");
+  gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 128, 128);
+  const texture = new T.CanvasTexture(canvas);
+  const material = new T.MeshBasicMaterial({
+    map: texture, transparent: true, depthWrite: false, toneMapped: false,
+    polygonOffset: true, polygonOffsetFactor: -1,
+  });
+  const group = new T.Group();
+  for (const x of [-0.88, 0.88]) {
+    for (const z of [-1.289, 1.166]) {
+      const patch = new T.Mesh(new T.PlaneGeometry(0.42, 0.58), material);
+      patch.rotation.x = -Math.PI / 2;
+      patch.position.set(x, -0.08, z);
+      group.add(patch);
+    }
+  }
+  return group;
+}
+
 export async function studio(
   host: HTMLElement,
   showIntro: (active: boolean) => void,
@@ -88,24 +137,28 @@ export async function studio(
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
   renderer.toneMapping = T.AgXToneMapping;
-  renderer.toneMappingExposure = 1.16;
+  renderer.toneMappingExposure = 1.1;
   renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 1.35));
   renderer.domElement.addEventListener("webglcontextlost", fallback);
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(21, 1, 0.1, 60);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const [{ scene: car }, shadowMap] = await Promise.all([
+  const [{ scene: car }, shadowMap, details] = await Promise.all([
     loader.loadAsync(small ? "/mobile.glb" : "/gt3.glb"),
     new T.TextureLoader().loadAsync("/ground.webp"),
+    loader.loadAsync("/car-details.glb"),
   ]);
   const lamps = new Set<T.MeshStandardMaterial>();
+  const tailLamps = new Set<T.MeshStandardMaterial>();
+  const weave = carbonWeave();
   const paint = new T.MeshPhysicalMaterial({
     color: 0x6525aa,
     vertexColors: true,
-    metalness: 0.68,
-    roughness: 0.29,
-    clearcoat: 0.92,
-    clearcoatRoughness: 0.12,
+    metalness: 0.72,
+    roughness: 0.32,
+    clearcoat: 1,
+    clearcoatRoughness: 0.16,
+    envMapIntensity: 0.82,
   });
   car.traverse((mesh) => {
     if (!(mesh instanceof T.Mesh)) return;
@@ -114,10 +167,12 @@ export async function studio(
     if (name.includes("carPaint.003")) mesh.material = paint;
     if (name === "CabinTint" || name.includes("glass_int")) {
       material.color.set("#0b1322");
-      material.opacity = name === "CabinTint" ? 0.85 : 0.45;
-      material.roughness = 0.13;
-      material.metalness = 0.08;
-      material.envMapIntensity = 0.3;
+      material.transparent = true;
+      material.opacity = name === "CabinTint" ? 0.7 : 0.38;
+      material.roughness = 0.09;
+      material.metalness = 0.05;
+      material.envMapIntensity = 0.55;
+      material.depthWrite = false;
     }
     if (name.includes("glass.002")) {
       material.color.set("#28323e");
@@ -135,8 +190,23 @@ export async function studio(
       material.metalness = 0;
     }
     if (name.includes("carbon_roof")) {
-      material.roughness = 0.24;
+      material.roughness = 0.3;
+      material.metalness = 0.42;
+      if (mesh.geometry.attributes.uv) {
+        material.bumpMap = weave;
+        material.bumpScale = 0.0012;
+      }
+    }
+    if (/tire|tyre/i.test(name)) {
+      material.color.set("#202025");
+      material.metalness = 0;
+      material.roughness = 0.88;
+      material.envMapIntensity = 0.24;
+    }
+    if (name.includes("metal_radiator")) {
       material.metalness = 0.56;
+      material.roughness = 0.48;
+      material.envMapIntensity = 0.48;
     }
     if (/plastic_mgl|rubbertrim/.test(name)) {
       material.metalness = 0.14;
@@ -155,9 +225,21 @@ export async function studio(
       material.emissive.set("#dceaff");
       lamps.add(material);
     }
-    if (/taillight_running/.test(name)) material.emissive.set("#ff1225");
+    if (/taillight_running/.test(name)) {
+      material.emissive.set("#dc1020");
+      tailLamps.add(material);
+    }
   });
-  car.add(licensePlate(), contactShadow(shadowMap, renderer));
+  details.scene.traverse((object) => {
+    if (!(object instanceof T.Mesh)) return;
+    const material = object.material as T.MeshStandardMaterial;
+    if (material.name === "Porsche_LED") {
+      material.emissive.set("#dceaff");
+      lamps.add(material);
+    }
+    if (material.name === "Brake_disc") material.side = T.DoubleSide;
+  });
+  car.add(details.scene, licensePlate(), contactShadow(shadowMap, renderer), tireContactShadows());
   scene.add(car);
   scene.environment = environment(renderer);
   const key = new T.DirectionalLight(0xfffaff, 2);
@@ -202,8 +284,11 @@ export async function studio(
     rim.intensity = light * 0.96;
     lamps.forEach(
       (lamp) =>
-        (lamp.emissiveIntensity = (lamp.name.includes("high") ? 2 : 0.2) * T.MathUtils.smoothstep(t, 0.1, 0.25)),
+        (lamp.emissiveIntensity = (lamp.name === "Porsche_LED" ? 3 : lamp.name.includes("high") ? 2 : 0.2) * T.MathUtils.smoothstep(t, 0.1, 0.25)),
     );
+    tailLamps.forEach((lamp) => {
+      lamp.emissiveIntensity = 0.65 * T.MathUtils.smoothstep(t, 0.12, 0.5);
+    });
     renderer.render(scene, camera);
     if (t < 1 || moving) requestDraw();
     else if (playing) {
