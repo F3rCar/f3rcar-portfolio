@@ -1,11 +1,14 @@
 // Uma camada de motor em baixa rotação e uma passagem gravada da GT3 RS.
 export function startSound(){
   const audio=new AudioContext()
+  const master=audio.createGain()
+  master.gain.value=1.8
+  master.connect(audio.destination)
   const idle=audio.createGain()
   idle.gain.setValueAtTime(0,audio.currentTime)
   idle.gain.linearRampToValueAtTime(.034,audio.currentTime+.35)
   idle.gain.linearRampToValueAtTime(.016,audio.currentTime+1.6)
-  idle.connect(audio.destination)
+  idle.connect(master)
   const pulse=audio.createOscillator()
   pulse.frequency.value=2.2
   const variation=audio.createGain()
@@ -25,7 +28,7 @@ export function startSound(){
   const pass = new Audio('/aceleracao.mp3')
   const mix = audio.createGain()
   mix.gain.value=.15
-  audio.createMediaElementSource(pass).connect(mix).connect(audio.destination)
+  audio.createMediaElementSource(pass).connect(mix).connect(master)
   let lastPass=-Infinity
   function accelerate(offset=0){
     if(audio.currentTime-lastPass < 10 || document.hidden) return
