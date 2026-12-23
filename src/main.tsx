@@ -89,7 +89,7 @@ function App(){
           </div>:<span role="status">{mode==='loading'?'Carregando 3D…':'Porsche 911 GT3 RS'}</span>}
         </div>
         <div className="intro-row">
-          <p>Desenvolvo APIs e modelo dados. No estágio, fui <strong>referência técnica de back-end</strong> no Portal do Patrimônio Cultural de Guarulhos.</p>
+          <p>Desenvolvo APIs e modelo dados. No estágio, <strong>conduzi o desenvolvimento back-end</strong> do Portal do Patrimônio Cultural de Guarulhos.</p>
           <div className="actions">
             <a className="primary" href="#projetos">Ver projetos <span aria-hidden="true">↓</span></a>
             <a className="link" href="/Fernando-Cardoso.pdf">Currículo ↗</a>
