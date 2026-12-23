@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { CameraPose } from "./journey";
+import { highlightBadge, prepareLaunch } from "./launch";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
@@ -239,8 +240,10 @@ export async function studio(
     }
     if (material.name === "Brake_disc") material.side = T.DoubleSide;
   });
-  car.add(details.scene, licensePlate(), contactShadow(shadowMap, renderer), tireContactShadows());
-  scene.add(car);
+  highlightBadge(car);
+  car.add(details.scene, licensePlate());
+  const launch = prepareLaunch(car, contactShadow(shadowMap, renderer), tireContactShadows(), small);
+  scene.add(launch.chassis, launch.smoke);
   scene.environment = environment(renderer);
   const key = new T.DirectionalLight(0xfffaff, 2);
   key.position.set(-3, 6, 4);
@@ -250,10 +253,14 @@ export async function studio(
   host.append(renderer.domElement);
   const start = performance.now();
   let rotation = 0;
+  let alignment: { from: number; elapsed: number; duration: number } | null = null;
   let playing = !reduced && scrollY < 20;
   let view: CameraPose = {angle:1.34,zoom:1.02,height:1.17};
   let target = view;
   let freeRotation = 1;
+  let departure = 0;
+  let smokeTime = -Infinity;
+  let span = 0;
   let frame = 0;
   function draw() {
     frame = 0;
@@ -277,7 +284,9 @@ export async function studio(
       distance * (1 + 0.1 * (1 - ease)),
     );
     camera.lookAt(view.focus??0, 0.61-(view.focus??0)*.19, 0);
-    car.rotation.y = view.angle + rotation*freeRotation - 0.22 * (1 - ease);
+    const yaw = view.angle + rotation*freeRotation - 0.22 * (1 - ease);
+    const density = 1 - T.MathUtils.smoothstep(performance.now() - smokeTime, 80, 620);
+    launch.update(departure, span, density, yaw, view.roll, view.drift);
     scene.environmentRotation.y = (ease - 1) * 1.3 + (view.angle-1.34)*.32;
     scene.environmentIntensity = 0.04 + light * 0.93;
     key.intensity = light * 1.22;
@@ -290,7 +299,7 @@ export async function studio(
       lamp.emissiveIntensity = 0.65 * T.MathUtils.smoothstep(t, 0.12, 0.5);
     });
     renderer.render(scene, camera);
-    if (t < 1 || moving) requestDraw();
+    if (t < 1 || moving || (departure > 0 && launch.smoke.visible)) requestDraw();
     else if (playing) {
       playing = false;
       showIntro(false);
@@ -304,18 +313,52 @@ export async function studio(
     showIntro(false);
     requestDraw();
   }
+  // A rolagem posiciona a página. O relógio limita o giro e a saída do carro
+  // para que um único evento da roda do mouse não pule a transição.
+  function alignForLaunch(progress: number, dt: number) {
+    if (progress < 0.05) {
+      alignment = null;
+      return 1;
+    }
+    if (!alignment) {
+      if (!rotation) return 1;
+      const from = Math.atan2(Math.sin(rotation), Math.cos(rotation));
+      if (Math.abs(from) < 0.01) {
+        rotation = 0;
+        return 1;
+      }
+      alignment = { from, elapsed: 0, duration: 160 + 140 * Math.abs(from) };
+    } else {
+      alignment.elapsed += dt;
+    }
+    const { from, elapsed, duration } = alignment;
+    rotation = from * (1 - T.MathUtils.smoothstep(elapsed, 0, duration));
+    requestDraw();
+    // A suspensão começa a comprimir no fim do giro, antes de ganhar velocidade.
+    const limit = 0.05 + 0.95 * T.MathUtils.smoothstep(elapsed, duration * 0.68, duration + 310);
+    if (limit === 1) alignment = null;
+    return limit;
+  }
   function turn(direction: number) {
+    alignment = null;
     rotation = (rotation + direction * Math.PI/6) % (2*Math.PI);
     skip();
   }
-  new ResizeObserver(() => {
+  function resize() {
     const width = host.clientWidth;
     const height = host.clientHeight;
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-    renderer.setSize(width, height);
+    // Amplia o campo lateral até a borda da janela sem mudar a escala da Porsche.
+    const full = departure ? document.documentElement.clientWidth : width;
+    const offset = (width - full) / 2;
+    span = 2.6 + 2.7 * full / width;
+    camera.setViewOffset(width, height, offset, 0, full, height);
+    renderer.domElement.style.marginLeft = offset + "px";
+    renderer.setSize(full, height);
     requestDraw();
-  }).observe(host);
+  }
+  const observer = new ResizeObserver(resize);
+  observer.observe(host);
+  observer.observe(document.documentElement);
   let previous = 0;
   host.onpointerdown = (e) => {
     host.setPointerCapture(e.pointerId);
@@ -324,6 +367,7 @@ export async function studio(
   };
   host.onpointermove = (e) => {
     if (!host.hasPointerCapture(e.pointerId)) return;
+    alignment = null;
     rotation = (rotation + ((e.clientX - previous) * Math.PI * 2) / host.clientWidth) % (2*Math.PI);
     previous = e.clientX;
     requestDraw();
@@ -335,16 +379,32 @@ export async function studio(
     }
   };
   showIntro(playing);
-  function setView(pose: CameraPose, weight:number, instant:boolean){
+  function setView(pose: CameraPose, weight:number, instant:boolean, progress=0){
     if(playing && (scrollY>20 || instant))skip()
-    if(pose.angle===target.angle && pose.height===target.height && pose.zoom===target.zoom && pose.focus===target.focus && freeRotation===weight)return
+    const samePose = pose.angle === target.angle && pose.height === target.height &&
+      pose.zoom === target.zoom && pose.focus === target.focus &&
+      pose.roll === target.roll && pose.drift === target.drift
+    if(samePose && freeRotation===weight && departure===progress && (!instant || view===target))return
+    const switching = !!departure !== !!progress
+    const returningToStart = target.roll !== undefined && weight === 1
+    if(weight===0){
+      rotation=0
+      alignment=null
+    }
+    if(progress > departure) smokeTime=performance.now()
+    if(progress < departure) smokeTime=-Infinity
+    departure=progress
+    if(switching){
+      host.classList.toggle("launching", !!departure)
+      resize()
+    }
     host.classList.toggle("detail", (pose.focus??0) > .25)
     target=pose
     freeRotation=weight
-    if(instant)view=target
+    if(instant || departure || switching || returningToStart)view=target
     requestDraw()
   }
-  return { turn, skip, setView };
+  return { turn, skip, setView, alignForLaunch };
 }
 
 

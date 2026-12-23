@@ -27,10 +27,10 @@ export function startSound(){
   mix.gain.value=.15
   audio.createMediaElementSource(pass).connect(mix).connect(audio.destination)
   let lastPass=-Infinity
-  function accelerate(){
+  function accelerate(offset=0){
     if(audio.currentTime-lastPass < 10 || document.hidden) return
     lastPass=audio.currentTime
-    pass.currentTime=0
+    pass.currentTime=offset
     void pass.play().catch(()=>{ /* A marcha lenta continua disponível. */ })
   }
   const visibility=()=>{

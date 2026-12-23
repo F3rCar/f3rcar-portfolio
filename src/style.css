@@ -58,6 +58,8 @@ h1 span,em{color:#b593ff;font-style:normal}
 .primary{background:#c6a9ff;color:#170f25;border-radius:4px;padding:17px 22px;gap:24px;font-weight:650}
 .primary:hover{background:#e1cdff;color:#180d2a}
 .controls{min-height:62px;justify-content:center;color:#dad7e1;font-size:13px}
+.controls[inert]{opacity:0}
+@media(prefers-reduced-motion:no-preference){.controls{transition:opacity .15s}}
 .rotate{gap:13px}
 .rotate button{color:#efe5ff;font-size:21px;width:44px;border-radius:50%;border:1px solid #f2e8ff4d}
 .rotate button:hover{background:#b58aff22}
@@ -79,6 +81,9 @@ h1 span,em{color:#b593ff;font-style:normal}
 .live canvas{display:block;filter:contrast(1.06) saturate(1.06)}
 .live{mask-image:linear-gradient(90deg,transparent,#000 6% 95%,transparent);cursor:grab}
 .live:active{cursor:grabbing}
+.live.launching{overflow:visible;mask-image:none}
+.live.launching canvas{pointer-events:none}
+.stage[data-opening]{position:absolute;left:50%}
 .live.detail{mask-image:linear-gradient(90deg,transparent 4%,#000 29% 95%,transparent)}
 .static,.loading{background:url(/estudio.webp) center/100% auto no-repeat;mask-image:linear-gradient(90deg,transparent,#000 6% 95%,transparent)}
 .stage[data-about]:is(.static,.loading){background-image:url(/estudio-sobre.webp)}
@@ -88,7 +93,7 @@ h1 span,em{color:#b593ff;font-style:normal}
 .text{width:min(36%,610px)}
 .identity{gap:20px;margin-bottom:28px;font:600 19px var(--heading)}
 .identity span{display:block;color:var(--sub);font:14px 'Inter Variable',sans-serif;margin-top:4px}
-.portrait{width:76px;height:auto;border-radius:50%;border:1px solid #cdb5ff88}
+.portrait{width:clamp(88px,9vw,96px);height:auto;border-radius:50%;border:1px solid #cdb5ff88}
 .years{margin-top:26px}
 .years a{display:flex;align-items:center;gap:22px;border-top:1px solid var(--line);min-height:48px}
 .years b{font:italic 21px Georgia,serif;color:var(--sub)}
@@ -213,6 +218,7 @@ dialog a{color:var(--sub);text-decoration:underline}
 }
 @media(max-width:760px){
   :root{--bar:74px}
+  main{overflow:clip}
   body::before{--centro:55% var(--piso)}
   .bar img{width:88px;height:auto}
   .audio{font-size:12px;min-width:0;padding-inline:11px}
@@ -225,7 +231,7 @@ dialog a{color:var(--sub);text-decoration:underline}
   .stage,.dock{height:min(62vw,420px)}
   .opening .dock{height:38vw;margin-top:-12vw}
   .dock{flex-shrink:0}
-  .stage{left:1%;width:98%;transform:translateY(-50%)}
+  .stage{position:absolute;left:50%;width:98vw}
   .live.detail{mask-image:linear-gradient(90deg,transparent,#000 18% 95%,transparent)}
   .controls{font-size:12px;min-height:66px}
   .skip{top:100%;right:0;font-size:11px;background:#211835;min-height:36px;padding:0 10px;transform:translateY(-50%)}
