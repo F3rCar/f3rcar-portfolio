@@ -7,7 +7,7 @@ export type Sound = ReturnType<typeof startSound>
 
 const poses: Record<string,CameraPose> = {
   start: {angle:1.34,zoom:1.02,height:1.17},
-  about: {angle:1.57,zoom:.91,height:1.34},
+  about: {angle:-1.34,zoom:.91,height:1.34},
   work: {angle:1.98,zoom:.9,height:1.86},
   tech: {angle:.35,zoom:1.32,height:1.37},
   award: {angle:2.28,zoom:.94,height:1.25},
@@ -18,8 +18,20 @@ const details = [
   {angle:1.08,zoom:1.04,height:2.7},
   {angle:1.49,zoom:1.85,height:.93,focus:1.14},
   {angle:2.68,zoom:1.21,height:3.6},
-  {angle:2.14,zoom:.88,height:1.73}
+  {angle:2.14,zoom:.88,height:1.73},
+  {angle:-.46,zoom:1.19,height:1.22}
 ]
+
+function smoothProgress(value:number){
+  const t=Math.min(1,Math.max(0,value))
+  return t*t*(3-2*t)
+}
+
+// Passa pela vista frontal (zero) e termina com a dianteira à esquerda.
+function aboutAngle(progress:number){
+  const entry=.86
+  return entry+(poses.about.angle-entry)*smoothProgress(progress)
+}
 
 export function connectJourney(host:HTMLElement, getStudio:()=>Studio|null,getSound:()=>Sound|null){
   const mobile=matchMedia('(max-width: 760px)')
@@ -87,11 +99,19 @@ export function connectJourney(host:HTMLElement, getStudio:()=>Studio|null,getSo
       host.style.top=y+'px'
       const opacity=nearest===0 && active?1:Math.min(1,Math.max(0,(innerHeight*.54-distance)/(innerHeight*.18)))
       host.style.opacity=String(opacity)
-      if(!car || !opacity) return
       const key=docks[nearest].closest('section')!.dataset.pose!
+      host.toggleAttribute('data-about',key==='about')
+      if(!car || !opacity) return
       const target=key==='tech'?details[layer]??poses.tech:poses[key]
+      if(key==='about'){
+        const end=Math.min(innerHeight*.72,dockCenters[nearest]-sectionTops[1]+nav.offsetHeight)
+        const progress=(innerHeight*.96-y)/(innerHeight*.96-end)
+        const angle=reduced.matches?target.angle:aboutAngle(progress)
+        car.setView({...target,angle},0,reduced.matches)
+        return
+      }
       let sweep=0
-      if (!reduced.matches && key==='start') sweep=Math.min(scrollY/innerHeight,.6)
+      if (!reduced.matches && key==='start') sweep=-Math.min(scrollY/innerHeight,.6)
       if (!reduced.matches && key==='tech') sweep=(center-dockCenters[nearest])/innerHeight
       car.setView({...target,angle:target.angle+sweep*.55}, key==='start'?1:0, reduced.matches)
       return
@@ -111,14 +131,29 @@ export function connectJourney(host:HTMLElement, getStudio:()=>Studio|null,getSo
     host.style.transform=leaving?'translate(-50%,-50%)':
       'translate(-50%,-50%) translateX(16.45vw) scale('+sideWidth/width+')'
     host.style.opacity=String(Math.min(1,leaving?fadeOut:fadeIn))
+    host.toggleAttribute('data-about',!leaving && scrollY<projectStart)
     if(!car || (projectStart<scrollY && projectEnd>scrollY+innerHeight))return
     let index=0
     while(index+1<tops.length && tops[index+1]<=center) index++
     if (scrollY+innerHeight>=document.documentElement.scrollHeight-2) index=anchors.length-1
+    if(index===0 && !reduced.matches){
+      const exit=smoothProgress(scrollY/Math.max(1,dockCenters[0]-nav.offsetHeight))
+      const progress=(innerHeight*.62-aboutTop)/Math.max(1,innerHeight*.62-nav.offsetHeight)
+      const angle=leaving
+        ? poses.start.angle+(aboutAngle(0)-poses.start.angle)*exit
+        : aboutAngle(progress)
+      const start=poses.start, end=poses.about
+      car.setView({
+        angle,
+        zoom:start.zoom+(end.zoom-start.zoom)*exit,
+        height:start.height+(end.height-start.height)*exit
+      },1-exit,false)
+      return
+    }
     const next=Math.min(index+1,tops.length-1)
     let amount=next===index?0:Math.max(0,(center-tops[index])/(tops[next]-tops[index]))
     if(reduced.matches)amount=Math.round(amount)
-    amount=amount*amount*(3-2*amount)
+    amount=smoothProgress(amount)
     const from=pose(index)
     const to=pose(next)
     const mix=(a:number,b:number)=>a+(b-a)*amount

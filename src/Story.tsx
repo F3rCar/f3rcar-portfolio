@@ -2,11 +2,42 @@ import {useState} from 'react'
 import {Projects} from './Projects'
 
 const layers = [
-  {name:'Linguagens', tools:'JavaScript, TypeScript, Python, SQL, Kotlin e Java', text:'No Bovora, aprofundo Java ao modelar as regras da gestão pecuária.', link:'#bovora', project:'Bovora'},
-  {name:'Back-end e APIs', tools:'Node.js, Express, NestJS, Spring Boot, Flask e FastAPI', text:'Na Rastriva, trabalhei com FastAPI para receber os arquivos de análise.', link:'#rastriva', project:'Rastriva'},
-  {name:'Dados e persistência', tools:'PostgreSQL, Prisma, Spring Data JPA, MySQL, MongoDB e Firebase', text:'No Dashboard ESG, participei da equipe da API que integra o painel ao PostgreSQL com Prisma.', link:'https://github.com/vpredeus/DashboardESG-atividade', project:'Dashboard ESG'},
-  {name:'Arquitetura e segurança', tools:'Fundamentos de DDD, JWT, bcrypt, validação de dados e testes funcionais', text:'No Portal, participei da troca de senha e da integração do back-end com a equipe.', link:'#portal', project:'Portal de Guarulhos'},
-  {name:'Ferramentas', tools:'Git, GitHub, Docker, Postman e Swagger/OpenAPI', text:'Usei o GitHub para reunir as alterações do back-end do Portal e integrar o histórico do projeto.', link:'https://github.com/Rafa-A-Brito/portal-PrefGuarulhos/pull/8', project:'Integração do Portal'}
+  {
+    name:'Linguagens',
+    tools:'JavaScript, TypeScript, Java, Python, SQL e Kotlin',
+    text:'Utilizo JavaScript e TypeScript no desenvolvimento de APIs REST e aprofundo meus conhecimentos em Java com o Bovora, aplicando orientação a objetos e modelagem de regras de negócio.',
+    link:'#bovora', project:'Bovora'
+  },
+  {
+    name:'Back-end e APIs',
+    tools:'Node.js, Express, NestJS, Spring Boot, Flask e FastAPI',
+    text:'Conduzi o desenvolvimento back-end do Portal do Patrimônio Cultural de Guarulhos, trabalhando na construção de APIs REST, implementação de regras de negócio e integração entre sistemas.',
+    link:'#portal', project:'Portal de Guarulhos'
+  },
+  {
+    name:'Dados e persistência',
+    tools:'PostgreSQL, Prisma, Spring Data JPA, MySQL, MongoDB e Firebase',
+    text:'Trabalho com modelagem relacional, relacionamentos entre entidades, restrições de integridade e persistência de dados. No Bovora, aplico esses conceitos à gestão de animais, fazendas e registros de nascimento.',
+    link:'#bovora', project:'Bovora'
+  },
+  {
+    name:'Arquitetura e segurança',
+    tools:'Fundamentos de DDD, JWT, bcrypt, RBAC, rate limiting, Zod e testes',
+    text:'No Portal Cultural, implementei mecanismos de autenticação, controle de acesso por perfis, proteção contra tentativas excessivas de login e revogação de tokens. No Bovora, aplico uma arquitetura inspirada em DDD, separando domínio, aplicação e infraestrutura.',
+    link:'#portal', project:'Portal de Guarulhos'
+  },
+  {
+    name:'Ferramentas',
+    tools:'Git, GitHub, Docker, Postman, Swagger/OpenAPI e Maven',
+    text:'Utilizo controle de versão, ambientes containerizados, documentação de APIs e ferramentas de validação de endpoints para organizar, testar e integrar aplicações back-end.',
+    link:'https://github.com/Rafa-A-Brito/portal-PrefGuarulhos/pull/8', project:'Integração do Portal'
+  },
+  {
+    name:'Inteligência artificial e visão computacional',
+    tools:'MediaPipe, TensorFlow, Keras e Python',
+    text:'Desenvolvi um sistema de reconhecimento de sinais de Libras em tempo real, utilizando visão computacional e modelos de aprendizado de máquina integrados a uma aplicação web.',
+    link:'https://github.com/F3rCar/LibrasProject', project:'Reconhecimento de Libras'
+  }
 ]
 
 function Technologies({onLayer}:{onLayer:(index:number)=>void}){
@@ -42,6 +73,7 @@ export function Story({onLayer}:{onLayer:(index:number)=>void}){
           <div>Fernando Cardoso<span>F3rCar · Sobre mim</span></div>
         </div>
         <h2>O que acontece depois de clicar em <em>“salvar”?</em></h2>
+        <div className="dock" aria-hidden="true"/>
         <p className="lead">Gosto de seguir o caminho de um dado, da pergunta de quem usa o sistema até a regra que decide o que vai para o banco.</p>
         <p>No Bovora, por exemplo, precisei decidir o que pertence ao parto e o que pertence a cada bezerro. Foi pensando em gêmeos que percebi a diferença.</p>
         <p>Concluí o técnico em Informática no Colégio ENIAC em 2026. Tenho pré-matrícula em Engenharia de Software pelo programa de aceleração do ENIAC e estou aprofundando meus estudos em Java e Spring Boot.</p>

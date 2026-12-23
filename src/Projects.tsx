@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 export function ProjectIndex(){
   return <nav className="index wrap" aria-label="Projetos em destaque">
@@ -14,10 +14,7 @@ export function ProjectIndex(){
       <span>Java · Spring Boot<strong>Bovora</strong></span>↘
     </a>
     <a href="#rastriva">
-      <svg viewBox="0 0 80 50" aria-hidden="true">
-        <path d="M12 32h11v9H12zm30-8h11v17H42zm15-6h11v23H57z"/>
-        <path fill="#ffcd70" d="M27 10h11v31H27z"/>
-      </svg>
+      <img src="/rastriva-site.webp" alt=""/>
       <span>Python · FastAPI<strong>Rastriva</strong></span>↘
     </a>
   </nav>
@@ -92,6 +89,44 @@ function SalesChart(){
   </figure>
 }
 
+const rastrivaViews = [
+  {
+    title:'Painel',
+    src:'/rastriva-painel.webp',
+    alt:'Painel do Rastriva com 5 clientes analisados, 1 em risco e R$ 489,50 em compras anteriores desse cliente.'
+  },
+  {
+    title:'Vendas mensais',
+    src:'/rastriva-vendas.webp',
+    alt:'Compras concluídas e receita de abril a setembro de 2026. Agosto teve mais compras e julho teve a maior receita.'
+  }
+]
+
+function RastrivaGallery(){
+  const [active,setActive]=useState(0)
+  const dialog=useRef<HTMLDialogElement>(null)
+  const view=rastrivaViews[active]
+  return <figure className="visual rastriva-gallery">
+    <div className="views" role="group" aria-label="Telas do Rastriva">
+      {rastrivaViews.map(({title},index)=>
+        <button key={title} aria-pressed={active===index} onClick={()=>setActive(index)}>{title}</button>
+      )}
+    </div>
+    <img className="capture" loading="lazy" src={view.src} alt={view.alt}/>
+    <figcaption>
+      <span aria-live="polite">{view.title} do Rastriva · Dados de exemplo</span>
+      <button className="preview" aria-haspopup="dialog" onClick={()=>dialog.current?.showModal()}>Ampliar imagem ⤢</button>
+    </figcaption>
+    <dialog className="enlarged" ref={dialog} aria-label={view.title+' do Rastriva'}
+      onClick={event=>{if(event.target===dialog.current)dialog.current.close()}}>
+      <form method="dialog"><button>Fechar ×</button></form>
+      <div tabIndex={0} role="region" aria-label="Captura ampliada">
+        <img loading="lazy" src={view.src} alt={view.alt}/>
+      </div>
+    </dialog>
+  </figure>
+}
+
 function PortalVideo(){
   const [unavailable, setUnavailable] = useState(false)
   return <figure className="demo visual">
@@ -111,13 +146,14 @@ export function Projects(){
           <h3>A ficha está no ar.<br/><em>Posso visitar?</em></h3>
           <p className="lead">Um lugar pode estar preservado, ter uma ficha publicada e ainda assim estar fechado para reforma.</p>
           <h4>Minha contribuição</h4>
-          <p>No último projeto do meu estágio, trabalhei com a equipe do Portal em colaboração com a Prefeitura de Guarulhos. Ajudei a definir, implementar e validar um campo exclusivo para a visitação.</p>
-          <p>Agora a equipe pode registrar o motivo do fechamento e a previsão de reabertura sem tirar a ficha do ar. Experimente mudar a visitação e veja o que continua igual.</p>
+          <p>No último projeto do meu estágio, fui uma das principais referências técnicas de back-end do Portal do Patrimônio Cultural, desenvolvido em colaboração com a Prefeitura de Guarulhos. Minha atuação concentrou-se no desenvolvimento de APIs REST, implementação de regras de negócio, segurança e manutenção da aplicação.</p>
+          <p>Uma das minhas contribuições foi a implementação do status de visitação, permitindo gerenciar a disponibilidade dos patrimônios independentemente de seu estado de conservação e publicação.</p>
+          <p>Com essa funcionalidade, a equipe pode registrar restrições de acesso, motivos de fechamento e previsões de reabertura sem retirar a ficha do ar. Experimente mudar a visitação e veja o que continua igual.</p>
           <p className="tools">Node.js · Express · Prisma · PostgreSQL · Zod</p>
           <a className="link" href="https://github.com/Rafa-A-Brito/portal-PrefGuarulhos">Ver repositório ↗</a>
         </div>
         <VisitSimulator/>
-        <div className="portal-media">
+        <div className="case-media">
           <PortalVideo/>
           <div>
             <h4>Por dentro do painel</h4>
@@ -145,12 +181,21 @@ export function Projects(){
           <h3>Rastriva</h3>
           <p className="lead">Uma venda cancelada pode esconder meses sem uma compra concluída.</p>
           <p>Trabalhei no recebimento de planilhas pela API e na gravação das análises no PostgreSQL. O sistema relaciona clientes e vendas para identificar sinais de inatividade.</p>
-          <h4>O que muda com o prazo?</h4>
-          <p>O exemplo do projeto usa 60 dias. Experimente mudar o prazo no gráfico para ver como ele afeta a análise dos mesmos cinco clientes.</p>
+          <p>Nos dados de exemplo, um cliente teve uma venda cancelada em julho. Sua última compra concluída foi em junho. Com o limite de 60 dias, o Rastriva o identificou como o único dos cinco clientes em risco.</p>
           <p className="tools">Python · FastAPI · SQLAlchemy · PostgreSQL</p>
-          <a className="link" href="https://github.com/F3rCar/Rastriva">Ver repositório ↗</a>
+          <div className="links">
+            <a href="https://rastriva-web.onrender.com/">Abrir Rastriva ↗</a>
+            <a href="https://github.com/F3rCar/Rastriva">Ver repositório ↗</a>
+          </div>
         </div>
-        <SalesChart/>
+        <RastrivaGallery/>
+        <div className="case-media">
+          <SalesChart/>
+          <div>
+            <h4>O que muda com o prazo?</h4>
+            <p>Em 7 de setembro, o cliente CLI-002 estava há 89 dias sem comprar. Com um limite de 90 dias, ele sairia do grupo de risco. Experimente os três prazos na simulação.</p>
+          </div>
+        </div>
       </article>
       <div className="others">
         <h3>Outros projetos</h3>

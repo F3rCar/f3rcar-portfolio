@@ -213,7 +213,7 @@ export async function studio(
       material.roughness = 0.43;
     }
     if (name.includes("caliper")) {
-      material.color.set("#ffad00");
+      material.color.set("#ed1824");
       material.metalness = 0.44;
       material.roughness = 0.29;
     }
